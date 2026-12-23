@@ -1,0 +1,437 @@
+{
+  "entities": {
+    "RateHistoryEntry": {
+      "title": "RateHistoryEntry",
+      "description": "Daily persisted Argentine exchange rate snapshot recorded by an administrator.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "description": "Calendar date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "oficial": {
+          "type": "number",
+          "description": "Official USD sell rate in ARS."
+        },
+        "mep": {
+          "type": "number",
+          "description": "MEP USD sell rate in ARS."
+        },
+        "cripto": {
+          "type": "number",
+          "description": "Crypto USDT sell rate in ARS."
+        },
+        "tarjeta": {
+          "type": "number",
+          "description": "Dolar Tarjeta rate in ARS."
+        },
+        "sourceNote": {
+          "type": "string",
+          "description": "Brief source note.",
+          "maxLength": 120
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether this record is visible to public comparator visitors."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of the admin who recorded this entry.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["date", "oficial", "mep", "cripto", "tarjeta", "sourceNote", "isPublic", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "ProviderConfig": {
+      "title": "ProviderConfig",
+      "description": "Editable commission, affiliate link, and sponsorship overrides for a financial provider.",
+      "type": "object",
+      "properties": {
+        "providerId": {
+          "type": "string",
+          "description": "Provider slug/identifier.",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Human-readable provider name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "fixedFeeUsd": {
+          "type": "number",
+          "description": "Fixed USD fee for international transfers."
+        },
+        "percentFeePct": {
+          "type": "number",
+          "description": "Percentage fee applied to the transfer."
+        },
+        "settlementTime": {
+          "type": "string",
+          "description": "Expected settlement SLA description.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "affiliateUrl": {
+          "type": "string",
+          "description": "HTTPS affiliate or official referral URL.",
+          "minLength": 10,
+          "maxLength": 300,
+          "pattern": "^https://.*$"
+        },
+        "affiliateCta": {
+          "type": "string",
+          "description": "Short button label for the affiliate CTA.",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "sponsored": {
+          "type": "boolean",
+          "description": "Whether the row shows a transparent sponsored label."
+        },
+        "sponsoredNote": {
+          "type": "string",
+          "description": "Optional disclosure note for sponsored rows.",
+          "maxLength": 120
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether this provider is active in comparators."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Public visibility flag for comparator reads."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Admin UID who updated this config.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["providerId", "displayName", "fixedFeeUsd", "percentFeePct", "settlementTime", "affiliateUrl", "affiliateCta", "sponsored", "sponsoredNote", "isActive", "isPublic", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "YieldConfig": {
+      "title": "YieldConfig",
+      "description": "Editable TNA, liquidity, risk, and affiliate settings for a USD or stablecoin yield product.",
+      "type": "object",
+      "properties": {
+        "yieldId": {
+          "type": "string",
+          "description": "Yield product identifier.",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "providerName": {
+          "type": "string",
+          "description": "Provider name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "instrumentName": {
+          "type": "string",
+          "description": "Instrument name.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "instrumentType": {
+          "type": "string",
+          "enum": ["Billetera remunerada", "FCI en USD", "Broker ALyC", "Cuenta en EE. UU."],
+          "description": "Instrument classification."
+        },
+        "asset": {
+          "type": "string",
+          "enum": ["USD", "USDC", "USDT"],
+          "description": "Underlying USD or stablecoin asset."
+        },
+        "tnaPct": {
+          "type": "number",
+          "description": "Annual nominal yield rate in percent."
+        },
+        "liquidity": {
+          "type": "string",
+          "enum": ["Inmediata 24/7", "24 hs hábiles (T+1)", "48 hs hábiles"],
+          "description": "Redemption liquidity."
+        },
+        "riskLevel": {
+          "type": "string",
+          "enum": ["Bajo", "Bajo-Moderado", "Moderado"],
+          "description": "Indicative risk tier."
+        },
+        "minUsd": {
+          "type": "number",
+          "description": "Minimum deposit in USD."
+        },
+        "custodyNote": {
+          "type": "string",
+          "description": "Custody and regulatory summary.",
+          "maxLength": 160
+        },
+        "affiliateUrl": {
+          "type": "string",
+          "description": "HTTPS affiliate URL.",
+          "minLength": 10,
+          "maxLength": 300,
+          "pattern": "^https://.*$"
+        },
+        "affiliateCta": {
+          "type": "string",
+          "description": "CTA button label.",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "sponsored": {
+          "type": "boolean",
+          "description": "Whether the product has a transparent sponsored disclosure."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether this yield product is displayed."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Public visibility flag for comparator reads."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Admin UID who updated this config.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["yieldId", "providerName", "instrumentName", "instrumentType", "asset", "tnaPct", "liquidity", "riskLevel", "minUsd", "custodyNote", "affiliateUrl", "affiliateCta", "sponsored", "isActive", "isPublic", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "TaxConfig": {
+      "title": "TaxConfig",
+      "description": "Editable country-level tax and fiscal perception parameters.",
+      "type": "object",
+      "properties": {
+        "country": {
+          "type": "string",
+          "enum": ["AR", "UY", "CL", "BR"],
+          "description": "Country ISO code."
+        },
+        "ivaDigitalPct": {
+          "type": "number",
+          "description": "VAT on digital services percentage."
+        },
+        "percepcionGananciasPct": {
+          "type": "number",
+          "description": "Income tax perception on card USD purchases percentage."
+        },
+        "comexAnnualLimitUsd": {
+          "type": "number",
+          "description": "Annual service export USD limit without mandatory pesification."
+        },
+        "iibbCabaPct": {
+          "type": "number",
+          "description": "CABA IIBB rate percentage."
+        },
+        "iibbPbaPct": {
+          "type": "number",
+          "description": "Buenos Aires province IIBB rate percentage."
+        },
+        "iibbCordobaPct": {
+          "type": "number",
+          "description": "Cordoba IIBB rate percentage."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Public visibility flag for comparator reads."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Admin UID.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["country", "ivaDigitalPct", "percepcionGananciasPct", "comexAnnualLimitUsd", "iibbCabaPct", "iibbPbaPct", "iibbCordobaPct", "isPublic", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Trusted administrator access record isolated from public collections.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Role identifier."
+        },
+        "grantedBy": {
+          "type": "string",
+          "description": "UID of granting admin.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["uid", "role", "grantedBy", "createdAt"]
+    },
+    "MonetizationConfig": {
+      "title": "MonetizationConfig",
+      "description": "Public display ad (AdSense), direct sponsor banner, and GA4 measurement settings managed by admins.",
+      "type": "object",
+      "properties": {
+        "configId": {
+          "type": "string",
+          "enum": ["global"],
+          "description": "Singleton configuration key."
+        },
+        "adMode": {
+          "type": "string",
+          "enum": ["off", "adsense", "direct_sponsor"],
+          "description": "Active display monetization mode."
+        },
+        "adsenseClientId": {
+          "type": "string",
+          "description": "Google AdSense publisher ID (ca-pub-XXXXXXXXXXXXXXXX) or empty.",
+          "maxLength": 30,
+          "pattern": "^$|^ca-pub-[0-9]{16}$"
+        },
+        "adsenseSlotId": {
+          "type": "string",
+          "description": "Google AdSense ad slot ID or empty.",
+          "maxLength": 20,
+          "pattern": "^$|^[0-9]{6,15}$"
+        },
+        "ga4MeasurementId": {
+          "type": "string",
+          "description": "Optional Google Analytics 4 measurement ID (G-XXXXXXXXXX).",
+          "maxLength": 20,
+          "pattern": "^$|^G-[A-Z0-9]{6,15}$"
+        },
+        "sponsorName": {
+          "type": "string",
+          "description": "Direct sponsor brand name.",
+          "maxLength": 60
+        },
+        "sponsorHeadline": {
+          "type": "string",
+          "description": "Direct sponsor banner headline.",
+          "maxLength": 120
+        },
+        "sponsorDescription": {
+          "type": "string",
+          "description": "Direct sponsor short copy.",
+          "maxLength": 220
+        },
+        "sponsorCta": {
+          "type": "string",
+          "description": "Direct sponsor CTA label.",
+          "maxLength": 40
+        },
+        "sponsorUrl": {
+          "type": "string",
+          "description": "Direct sponsor destination URL (https:// or empty).",
+          "maxLength": 300,
+          "pattern": "^$|^https://.*$"
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Public visibility flag for frontend reads."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Admin UID.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["configId", "adMode", "adsenseClientId", "adsenseSlotId", "ga4MeasurementId", "sponsorName", "sponsorHeadline", "sponsorDescription", "sponsorCta", "sponsorUrl", "isPublic", "updatedBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/rate_history/{dateId}": {
+      "schema": { "$ref": "#/entities/RateHistoryEntry" },
+      "description": "Daily persisted historical exchange rate entries."
+    },
+    "/provider_configs/{providerId}": {
+      "schema": { "$ref": "#/entities/ProviderConfig" },
+      "description": "Admin-editable provider fees, affiliate links, and sponsorship flags."
+    },
+    "/yield_configs/{yieldId}": {
+      "schema": { "$ref": "#/entities/YieldConfig" },
+      "description": "Admin-editable USD and stablecoin yield rates and metadata."
+    },
+    "/tax_configs/{countryCode}": {
+      "schema": { "$ref": "#/entities/TaxConfig" },
+      "description": "Admin-editable country tax rules for the decoupled rules engine."
+    },
+    "/monetization_configs/{configId}": {
+      "schema": { "$ref": "#/entities/MonetizationConfig" },
+      "description": "Admin-editable Google AdSense, direct sponsor banner, and GA4 settings."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Private admin RBAC allowlist."
+    }
+  }
+}

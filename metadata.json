@@ -1,0 +1,6 @@
+{
+  "name": "ComparaClaro",
+  "description": "Comparador financiero en tiempo real para Argentina y LATAM: suscripciones en USD, cómo cobrar del exterior, viajes y rendimientos en dólares.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

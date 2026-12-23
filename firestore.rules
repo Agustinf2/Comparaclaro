@@ -1,0 +1,336 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'agusfau@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() ||
+        (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHttpsUrl(url) {
+      return url is string && url.size() >= 10 && url.size() <= 300 && url.matches('^https://.*$');
+    }
+
+    // --- Validation Blueprints (synchronized verbatim with firebase-blueprint.json) ---
+    function isValidRateHistory(data) {
+      return data.keys().hasAll([
+          'date', 'oficial', 'mep', 'cripto', 'tarjeta',
+          'sourceNote', 'isPublic', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'date', 'oficial', 'mep', 'cripto', 'tarjeta',
+          'sourceNote', 'isPublic', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.date is string && data.date.size() == 10 && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.oficial is number && data.oficial > 0 && data.oficial <= 1000000
+        && data.mep is number && data.mep > 0 && data.mep <= 1000000
+        && data.cripto is number && data.cripto > 0 && data.cripto <= 1000000
+        && data.tarjeta is number && data.tarjeta > 0 && data.tarjeta <= 1000000
+        && data.sourceNote is string && data.sourceNote.size() <= 120
+        && data.isPublic is bool
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProviderConfig(data) {
+      return data.keys().hasAll([
+          'providerId', 'displayName', 'fixedFeeUsd', 'percentFeePct',
+          'settlementTime', 'affiliateUrl', 'affiliateCta', 'sponsored',
+          'sponsoredNote', 'isActive', 'isPublic', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'providerId', 'displayName', 'fixedFeeUsd', 'percentFeePct',
+          'settlementTime', 'affiliateUrl', 'affiliateCta', 'sponsored',
+          'sponsoredNote', 'isActive', 'isPublic', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.providerId is string && data.providerId.size() >= 2 && data.providerId.size() <= 64 && data.providerId.matches('^[a-z0-9\\-]+$')
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && data.fixedFeeUsd is number && data.fixedFeeUsd >= 0 && data.fixedFeeUsd <= 500
+        && data.percentFeePct is number && data.percentFeePct >= 0 && data.percentFeePct <= 50
+        && data.settlementTime is string && data.settlementTime.size() >= 2 && data.settlementTime.size() <= 80
+        && isValidHttpsUrl(data.affiliateUrl)
+        && data.affiliateCta is string && data.affiliateCta.size() >= 2 && data.affiliateCta.size() <= 40
+        && data.sponsored is bool
+        && data.sponsoredNote is string && data.sponsoredNote.size() <= 120
+        && data.isActive is bool
+        && data.isPublic is bool
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidYieldConfig(data) {
+      return data.keys().hasAll([
+          'yieldId', 'providerName', 'instrumentName', 'instrumentType',
+          'asset', 'tnaPct', 'liquidity', 'riskLevel', 'minUsd', 'custodyNote',
+          'affiliateUrl', 'affiliateCta', 'sponsored', 'isActive', 'isPublic',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'yieldId', 'providerName', 'instrumentName', 'instrumentType',
+          'asset', 'tnaPct', 'liquidity', 'riskLevel', 'minUsd', 'custodyNote',
+          'affiliateUrl', 'affiliateCta', 'sponsored', 'isActive', 'isPublic',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.yieldId is string && data.yieldId.size() >= 2 && data.yieldId.size() <= 64 && data.yieldId.matches('^[a-z0-9\\-]+$')
+        && data.providerName is string && data.providerName.size() >= 2 && data.providerName.size() <= 80
+        && data.instrumentName is string && data.instrumentName.size() >= 2 && data.instrumentName.size() <= 100
+        && data.instrumentType in ['Billetera remunerada', 'FCI en USD', 'Broker ALyC', 'Cuenta en EE. UU.']
+        && data.asset in ['USD', 'USDC', 'USDT']
+        && data.tnaPct is number && data.tnaPct >= 0 && data.tnaPct <= 100
+        && data.liquidity in ['Inmediata 24/7', '24 hs hábiles (T+1)', '48 hs hábiles']
+        && data.riskLevel in ['Bajo', 'Bajo-Moderado', 'Moderado']
+        && data.minUsd is number && data.minUsd >= 0 && data.minUsd <= 1000000
+        && data.custodyNote is string && data.custodyNote.size() <= 160
+        && isValidHttpsUrl(data.affiliateUrl)
+        && data.affiliateCta is string && data.affiliateCta.size() >= 2 && data.affiliateCta.size() <= 40
+        && data.sponsored is bool
+        && data.isActive is bool
+        && data.isPublic is bool
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTaxConfig(data) {
+      return data.keys().hasAll([
+          'country', 'ivaDigitalPct', 'percepcionGananciasPct', 'comexAnnualLimitUsd',
+          'iibbCabaPct', 'iibbPbaPct', 'iibbCordobaPct', 'isPublic',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'country', 'ivaDigitalPct', 'percepcionGananciasPct', 'comexAnnualLimitUsd',
+          'iibbCabaPct', 'iibbPbaPct', 'iibbCordobaPct', 'isPublic',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.country in ['AR', 'UY', 'CL', 'BR']
+        && data.ivaDigitalPct is number && data.ivaDigitalPct >= 0 && data.ivaDigitalPct <= 100
+        && data.percepcionGananciasPct is number && data.percepcionGananciasPct >= 0 && data.percepcionGananciasPct <= 200
+        && data.comexAnnualLimitUsd is number && data.comexAnnualLimitUsd >= 0 && data.comexAnnualLimitUsd <= 10000000
+        && data.iibbCabaPct is number && data.iibbCabaPct >= 0 && data.iibbCabaPct <= 20
+        && data.iibbPbaPct is number && data.iibbPbaPct >= 0 && data.iibbPbaPct <= 20
+        && data.iibbCordobaPct is number && data.iibbCordobaPct >= 0 && data.iibbCordobaPct <= 20
+        && data.isPublic is bool
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data, uid) {
+      return data.keys().hasAll(['uid', 'role', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'role', 'grantedBy', 'createdAt'])
+        && data.uid is string && data.uid == uid && isValidId(data.uid)
+        && data.role == 'admin'
+        && data.grantedBy is string && data.grantedBy == request.auth.uid && isValidId(data.grantedBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMonetizationConfig(data) {
+      return data.keys().hasAll([
+          'configId', 'adMode', 'adsenseClientId', 'adsenseSlotId',
+          'ga4MeasurementId', 'sponsorName', 'sponsorHeadline',
+          'sponsorDescription', 'sponsorCta', 'sponsorUrl',
+          'isPublic', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'configId', 'adMode', 'adsenseClientId', 'adsenseSlotId',
+          'ga4MeasurementId', 'sponsorName', 'sponsorHeadline',
+          'sponsorDescription', 'sponsorCta', 'sponsorUrl',
+          'isPublic', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.configId == 'global'
+        && data.adMode in ['off', 'adsense', 'direct_sponsor']
+        && data.adsenseClientId is string && data.adsenseClientId.size() <= 30 && data.adsenseClientId.matches('^$|^ca-pub-[0-9]{16}$')
+        && data.adsenseSlotId is string && data.adsenseSlotId.size() <= 20 && data.adsenseSlotId.matches('^$|^[0-9]{6,15}$')
+        && data.ga4MeasurementId is string && data.ga4MeasurementId.size() <= 20 && data.ga4MeasurementId.matches('^$|^G-[A-Z0-9]{6,15}$')
+        && data.sponsorName is string && data.sponsorName.size() <= 60
+        && data.sponsorHeadline is string && data.sponsorHeadline.size() <= 120
+        && data.sponsorDescription is string && data.sponsorDescription.size() <= 220
+        && data.sponsorCta is string && data.sponsorCta.size() <= 40
+        && data.sponsorUrl is string && data.sponsorUrl.size() <= 300 && data.sponsorUrl.matches('^$|^https://.*$')
+        && data.isPublic is bool
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /rate_history/{dateId} {
+      allow get: if isValidId(dateId) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if existing().isPublic == true || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(dateId)
+        && dateId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidRateHistory(incoming())
+        && incoming().date == dateId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(dateId)
+        && isValidRateHistory(incoming())
+        && isAdmin()
+        && incoming().date == existing().date
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'oficial', 'mep', 'cripto', 'tarjeta', 'sourceNote', 'isPublic', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(dateId) && isAdmin();
+    }
+
+    match /provider_configs/{providerId} {
+      allow get: if isValidId(providerId) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if existing().isPublic == true || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(providerId)
+        && isValidProviderConfig(incoming())
+        && incoming().providerId == providerId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(providerId)
+        && isValidProviderConfig(incoming())
+        && isAdmin()
+        && incoming().providerId == existing().providerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'fixedFeeUsd', 'percentFeePct', 'settlementTime',
+          'affiliateUrl', 'affiliateCta', 'sponsored', 'sponsoredNote',
+          'isActive', 'isPublic', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(providerId) && isAdmin();
+    }
+
+    match /yield_configs/{yieldId} {
+      allow get: if isValidId(yieldId) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if existing().isPublic == true || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(yieldId)
+        && isValidYieldConfig(incoming())
+        && incoming().yieldId == yieldId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(yieldId)
+        && isValidYieldConfig(incoming())
+        && isAdmin()
+        && incoming().yieldId == existing().yieldId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'providerName', 'instrumentName', 'instrumentType', 'asset', 'tnaPct',
+          'liquidity', 'riskLevel', 'minUsd', 'custodyNote', 'affiliateUrl',
+          'affiliateCta', 'sponsored', 'isActive', 'isPublic', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(yieldId) && isAdmin();
+    }
+
+    match /tax_configs/{countryCode} {
+      allow get: if isValidId(countryCode) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if existing().isPublic == true || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(countryCode)
+        && isValidTaxConfig(incoming())
+        && incoming().country == countryCode
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(countryCode)
+        && isValidTaxConfig(incoming())
+        && isAdmin()
+        && incoming().country == existing().country
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'ivaDigitalPct', 'percepcionGananciasPct', 'comexAnnualLimitUsd',
+          'iibbCabaPct', 'iibbPbaPct', 'iibbCordobaPct', 'isPublic',
+          'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(countryCode) && isAdmin();
+    }
+
+    match /monetization_configs/{configId} {
+      allow get: if isValidId(configId) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if existing().isPublic == true || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(configId)
+        && configId == 'global'
+        && isValidMonetizationConfig(incoming())
+        && incoming().configId == configId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(configId)
+        && isValidMonetizationConfig(incoming())
+        && isAdmin()
+        && incoming().configId == existing().configId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'adMode', 'adsenseClientId', 'adsenseSlotId', 'ga4MeasurementId',
+          'sponsorName', 'sponsorHeadline', 'sponsorDescription',
+          'sponsorCta', 'sponsorUrl', 'isPublic', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(uid)
+        && isValidAdminMember(incoming(), uid)
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(uid) && isBootstrapAdmin() && uid != request.auth.uid;
+    }
+  }
+}
